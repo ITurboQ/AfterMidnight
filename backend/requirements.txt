@@ -1,0 +1,11 @@
+# Optional save-sync service. The mobile app does not depend on any of this.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.36
+pydantic==2.10.4
+alembic==1.14.0
+# Postgres driver, for a real deployment. SQLite needs nothing extra.
+psycopg[binary]==3.2.3
+# Tests
+pytest==8.3.4
+httpx==0.28.1
