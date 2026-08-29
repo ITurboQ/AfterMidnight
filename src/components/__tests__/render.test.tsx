@@ -12,7 +12,6 @@
  * to the app and forgotten here fails immediately instead of drifting.
  */
 
-import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { TestApp } from '../../../App';
