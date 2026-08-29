@@ -1,0 +1,86 @@
+privacy policy: create it ypourself (country Nigeria)
+
+App name:
+After Midnight: The City Remembers
+
+package name:
+com.aftermidnight.novel
+
+category:
+Games / Adventure
+
+tags:
+visual novel, interactive story, offline game, mystery adventure, choices matter
+
+rating:
+Everyone (3+)
+
+Short description:
+Wake with no memory on a night street. Choose. The city is hiding something.
+
+Long description:
+You wake up on wet asphalt at midnight in a city you do not recognise, with no name, no phone and
+no memory of how you got there. A man is already waiting under the awning across the road. He knows
+your name. You do not.
+
+After Midnight is an interactive novel about four nights in a city that has started behaving
+strangely, and about three people who have noticed and stayed anyway. You build your character, you
+read, and you choose — and the choices are not decoration. Some change a line. Some close a door
+you will never see open.
+
+Everything turns on a time. At 00:13 the rain stops in mid-air, the light goes the colour of a
+bruise, and for the length of a held breath the city checks whether you are still there. Nobody
+who lives here will tell you why. By the end of chapter four you will know a great deal more than
+you did, and the question will be bigger than it was when you started.
+
+WHAT IS IN IT
+
+• FOUR FULL CHAPTERS — "00:00", "The Stranger", "House Number Thirteen" and "The Photograph".
+  Around twelve thousand words, all playable from the first launch, no unlocks to buy.
+• CHOICES THAT REALLY BRANCH — some choices only change the next line. Others decide whether an
+  entire scene exists for you. Miss the ticket in chapter one and the theatre in chapter four is
+  simply not part of your story.
+• THREE PEOPLE WHO REMEMBER YOU — Ellis, who was waiting. Margo, who poured a second cup before
+  you spoke. Ruth, who has been working a missing-persons file since 1997. Each tracks trust and
+  warmth separately, and both move the story: earn Ellis's trust and he comes into the house with
+  you and tells you what he has told no one. Fail to, and you go in without him and get a
+  different scene entirely.
+• A DIARY THAT IS THE GAME'S MEMORY — thirty-two entries you collect by playing: memories, items,
+  people, places, cryptic phrases and the decisions you made. Search it, filter it by type,
+  chapter or character, and sort it five ways. It is the only record you have, because you do not
+  have one of your own.
+• A CHARACTER YOU ACTUALLY SEE — gender, name, skin tone, seven hairstyles, hair and eye colour,
+  six outfits and accessories. Every portrait in the game is drawn live from what you chose.
+• TEN LOCATIONS, ONE CITY — a night street, a square with a clock that is wrong, the only café
+  still open, a reading room, a platform, a park, a closed theatre, an alley that is shorter on
+  the way back, and a house at number thirteen on a street where the numbers go twelve, fourteen.
+• READ AT YOUR OWN PACE — four text speeds, or tap to finish a line instantly. Reduced-motion mode
+  turns off the rain and fog without losing the colour of a scene.
+
+WHAT IT DOES NOT DO
+
+No account. No login. No email address. No ads. No trackers. No analytics. No in-app purchases.
+No loot boxes, no energy timers, no waiting. No camera, location or contacts access. No data
+collection of any kind, because there is nowhere for data to go — the release build ships without
+the internet permission.
+
+Some cities don't want to be found.
+
+data safety:
+  Собирается (анонимно, без аккаунта):
+  — Ничего. Приложение не собирает и не передаёт никаких данных.
+     Персонаж, прогресс по главам, отношения с персонажами, дневник и сделанные выборы хранятся
+     только в локальной базе SQLite на устройстве и никогда его не покидают. В release-сборке
+     разрешение INTERNET удалено из манифеста, поэтому сетевые запросы физически невозможны.
+     Единственное разрешение в собранном AAB: VIBRATE — для тактильной отдачи, которую можно
+     выключить в настройках. Больше ничего.
+     Удаление данных: "Reset all progress" в Settings стирает всё с устройства.
+  НЕ собирается: имя, email, телефон, геолокация, контакты, рекламные ID.
+  Нет рекламы, нет сторонних трекеров, нет входа/регистрации, нет встроенных покупок.
+
+release notes:
+v1.0.0 — First release
+• Four full chapters of a branching mystery novel — around twelve thousand words
+• Choices that change lines, relationships, and whether entire scenes exist for you
+• A searchable diary of thirty-two entries you collect by playing
+• Works completely offline with no account and no data collection
