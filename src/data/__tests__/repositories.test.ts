@@ -42,7 +42,11 @@ const sampleSave = (): SaveGame => ({
     clock: 13,
     chaptersDone: ['ch1'],
   },
-  position: { chapter: 'ch2', node: 'c2_cup' },
+  position: {
+    chapter: 'ch2',
+    node: 'c2_cup',
+    scene: { location: 'cafe', weather: 'rain', light: 'lamplit' },
+  },
   updatedAt: 1_700_000_000_000,
 });
 
@@ -58,6 +62,34 @@ describe('migrations', () => {
     migrate(driver);
     expect(currentVersion(driver)).toBe(before);
     expect(verifySchema(driver).ok).toBe(true);
+  });
+
+  it('upgrades a v1 database in place without losing the save', async () => {
+    // Rebuild the v1 shape: the launch schema had no `scene` column on save_slot.
+    driver.run('DROP TABLE save_slot;');
+    driver.run(`CREATE TABLE save_slot (
+       id INTEGER PRIMARY KEY CHECK (id = 1),
+       name TEXT NOT NULL,
+       appearance TEXT NOT NULL,
+       chapter TEXT,
+       node TEXT,
+       clock INTEGER NOT NULL DEFAULT 0,
+       updated_at INTEGER NOT NULL
+     );`);
+    driver.run(
+      `INSERT INTO save_slot (id, name, appearance, chapter, node, clock, updated_at)
+       VALUES (1, 'Wren', '{}', 'ch2', 'c2_cup', 13, 1700000000000);`,
+    );
+    driver.run('PRAGMA user_version = 1;');
+
+    migrate(driver);
+
+    expect(currentVersion(driver)).toBe(SCHEMA_VERSION);
+    const loaded = await createSqliteRepositories(driver).saves.load();
+    // The pre-existing save is intact, and simply has no scene recorded yet.
+    expect(loaded!.character.name).toBe('Wren');
+    expect(loaded!.position?.node).toBe('c2_cup');
+    expect(loaded!.position?.scene).toBeNull();
   });
 
   it('reports a missing table rather than failing at the first query', () => {
@@ -105,16 +137,36 @@ describe('saves', () => {
     const second = sampleSave();
     second.state.diary = ['d_key'];
     second.state.flags = { has_key: true };
-    second.position = { chapter: 'ch3', node: 'c3_open' };
+    second.position = { chapter: 'ch3', node: 'c3_open', scene: null };
     await repos.saves.save(second);
 
     const loaded = await repos.saves.load();
     expect(loaded!.state.diary).toEqual(['d_key']);
     expect(loaded!.state.flags).toEqual({ has_key: true });
-    expect(loaded!.position).toEqual({ chapter: 'ch3', node: 'c3_open' });
+    expect(loaded!.position).toEqual({ chapter: 'ch3', node: 'c3_open', scene: null });
 
     const rows = driver.all<{ n: number }>('SELECT COUNT(*) AS n FROM save_slot;');
     expect(rows[0].n).toBe(1);
+  });
+
+  it('round-trips the scene, so Continue does not resume onto a black backdrop', async () => {
+    await repos.saves.save(sampleSave());
+    const loaded = await repos.saves.load();
+    expect(loaded!.position?.scene).toEqual({
+      location: 'cafe',
+      weather: 'rain',
+      light: 'lamplit',
+    });
+  });
+
+  it('treats an unreadable scene as no scene rather than losing the save', async () => {
+    await repos.saves.save(sampleSave());
+    driver.run('UPDATE save_slot SET scene = ? WHERE id = 1;', ['{not json']);
+
+    const loaded = await repos.saves.load();
+    expect(loaded).not.toBeNull();
+    expect(loaded!.position?.scene).toBeNull();
+    expect(loaded!.position?.node).toBe('c2_cup');
   });
 
   it('stores a null position for a save with no chapter in progress', async () => {

@@ -29,6 +29,17 @@ import { motion, palette, radius, spacing } from '../theme';
 import { useHaptics } from '../hooks/useHaptics';
 import { Type } from './Typography';
 
+/**
+ * The pressable and the animated node are the *same* element.
+ *
+ * Wrapping a plain `Pressable` around an inner `Animated.View` and putting the caller's style on
+ * the inner view looks equivalent and is not: a layout style like `flex: 1` would land on the
+ * child instead of on the element that is actually a row item, so the button would size to its
+ * content while its content sized to the button. In practice that collapsed the label to zero
+ * width — the two paired buttons on the menu rendered as bare icons, and only on a device.
+ */
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 /* ------------------------------------------------------------------ *
  * Press feedback
  * ------------------------------------------------------------------ */
@@ -81,7 +92,7 @@ export function Pressed({
   }, [disabled, haptic, onPress, select, tap]);
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={handlePress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
@@ -92,9 +103,10 @@ export function Pressed({
       testID={testID}
       // A generous hit slop: this is a game read one-handed in the dark.
       hitSlop={6}
+      style={[animated, disabled && styles.disabled, style]}
     >
-      <Animated.View style={[animated, disabled && styles.disabled, style]}>{children}</Animated.View>
-    </Pressable>
+      {children}
+    </AnimatedPressable>
   );
 }
 

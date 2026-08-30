@@ -12,7 +12,7 @@
 import type { SqlDriver } from './driver';
 
 /** Bump when adding a migration. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /**
  * v1 — the launch schema.
@@ -80,8 +80,17 @@ const MIGRATION_1 = [
   `CREATE INDEX IF NOT EXISTS idx_diary_order ON diary_entries (found_order);`,
 ];
 
+/**
+ * v2 — remember the scene alongside the position.
+ *
+ * Added rather than folded into v1 so an existing save survives the update: SQLite fills the new
+ * column with NULL, which the loader reads as "no scene recorded" and the story screen recovers
+ * from on the next node that sets one.
+ */
+const MIGRATION_2 = [`ALTER TABLE save_slot ADD COLUMN scene TEXT;`];
+
 /** Migrations by target version. Index 0 is unused; version numbers start at 1. */
-const MIGRATIONS: string[][] = [[], MIGRATION_1];
+const MIGRATIONS: string[][] = [[], MIGRATION_1, MIGRATION_2];
 
 /** Reads `PRAGMA user_version`. A fresh database reports 0. */
 export function currentVersion(driver: SqlDriver): number {

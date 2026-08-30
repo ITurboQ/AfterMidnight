@@ -10,7 +10,7 @@
  */
 
 import { DEFAULT_SETTINGS, type SaveGame, type Settings, type TextSpeed } from '../../types/game';
-import type { ChapterId, NpcId } from '../../types/story';
+import type { ChapterId, NpcId, SceneRef } from '../../types/story';
 import { NPC_IDS, reconcileState } from '../../domain/state';
 import { reconcileAppearance, sanitizeName } from '../../content/appearance';
 import type { SqlDriver, SqlValue } from '../driver';
@@ -23,6 +23,17 @@ import type {
 } from './index';
 
 const SAVE_ID = 1;
+
+/** Reads a stored scene blob, tolerating anything that is not valid JSON. */
+function parseScene(raw: string | null): SceneRef | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as SceneRef;
+    return parsed && typeof parsed.location === 'string' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 /* ------------------------------------------------------------------ *
  * Settings
@@ -83,6 +94,7 @@ interface SaveRow {
   appearance: string;
   chapter: string | null;
   node: string | null;
+  scene: string | null;
   clock: number;
   updated_at: number;
 }
@@ -153,7 +165,13 @@ function createSaveRepository(driver: SqlDriver): SaveRepository {
         state,
         position:
           row.chapter && row.node
-            ? { chapter: row.chapter as ChapterId, node: row.node }
+            ? {
+                chapter: row.chapter as ChapterId,
+                node: row.node,
+                // A scene that will not parse is not worth losing the save over; the story screen
+                // simply starts with no backdrop until the next node sets one.
+                scene: parseScene(row.scene),
+              }
             : null,
         updatedAt: row.updated_at,
       };
@@ -166,13 +184,14 @@ function createSaveRepository(driver: SqlDriver): SaveRepository {
 
       driver.transaction(() => {
         driver.run(
-          `INSERT INTO save_slot (id, name, appearance, chapter, node, clock, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO save_slot (id, name, appearance, chapter, node, scene, clock, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              name = excluded.name,
              appearance = excluded.appearance,
              chapter = excluded.chapter,
              node = excluded.node,
+             scene = excluded.scene,
              clock = excluded.clock,
              updated_at = excluded.updated_at;`,
           [
@@ -181,6 +200,7 @@ function createSaveRepository(driver: SqlDriver): SaveRepository {
             JSON.stringify(character.appearance),
             position?.chapter ?? null,
             position?.node ?? null,
+            position?.scene ? JSON.stringify(position.scene) : null,
             state.clock,
             updatedAt,
           ],

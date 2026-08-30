@@ -3,7 +3,7 @@
  * story engine walks over.
  */
 
-import type { ChapterId, LocationId, NpcId } from './story';
+import type { ChapterId, LocationId, NpcId, SceneRef } from './story';
 
 /* ------------------------------------------------------------------ *
  * The player character
@@ -60,6 +60,15 @@ export interface GameState {
 export interface StoryPosition {
   chapter: ChapterId;
   node: string;
+  /**
+   * The scene in force at that node.
+   *
+   * Stored because a scene is set by whichever earlier node last changed it and then carried
+   * forward — so re-entering a node in isolation cannot know what the backdrop should be. Without
+   * this, Continue resumed onto a black screen until the story happened to reach a node that set
+   * a scene of its own.
+   */
+  scene?: SceneRef | null;
 }
 
 /**

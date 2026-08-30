@@ -78,16 +78,27 @@ export function StoryScreen({ navigation, route }: Props) {
       if (cancelled) return;
 
       const startState = save?.state;
-      if (!startState) return;
+      if (!startState) {
+        // No character yet — nothing to play. Reachable only by navigating here directly, but
+        // without this the screen would sit on its loading state forever rather than saying so.
+        navigation.replace('Menu');
+        return;
+      }
 
-      // Resuming re-enters the stored node; starting fresh enters the chapter's entry point.
-      const step = enterNode(loaded, resumeNode ?? loaded.entry, startState, null);
+      // Resuming re-enters the stored node, carrying the scene that was in force when the save
+      // was written. Passing null instead would leave the backdrop black until the story reached
+      // a node that happened to set one of its own.
+      const resumeScene = resumeNode ? (save?.position?.scene ?? null) : null;
+      const step = enterNode(loaded, resumeNode ?? loaded.entry, startState, resumeScene);
       setChapter(loaded);
       setNode(step.node);
       setScene(step.scene);
       setState(step.state);
       setFinished(step.finished);
-      void persist(step.state, step.node ? { chapter: chapterId, node: step.node.id } : null);
+      void persist(
+        step.state,
+        step.node ? { chapter: chapterId, node: step.node.id, scene: step.scene } : null,
+      );
     })();
 
     return () => {
@@ -181,11 +192,9 @@ export function StoryScreen({ navigation, route }: Props) {
         void logChoice({ chapter: chapter.id, node: node.id, option: optionId, label: optionLabel });
       }
 
-      setNode(result.node);
-      setScene(result.scene);
-      setState(result.state);
-      setFinished(result.finished);
-
+      // Reaching an `end` node is what marks a chapter complete. That is recorded here rather
+      // than as an effect in the content, so a chapter cannot be marked finished by any route
+      // other than actually reaching its ending.
       const nextState = result.finished
         ? {
             ...result.state,
@@ -195,15 +204,37 @@ export function StoryScreen({ navigation, route }: Props) {
           }
         : result.state;
 
-      if (result.finished) setState(nextState);
+      setNode(result.node);
+      setScene(result.scene);
+      setState(nextState);
+      setFinished(result.finished);
 
       void persist(
         nextState,
-        result.finished || !result.node ? null : { chapter: chapter.id, node: result.node.id },
+        result.finished || !result.node
+          ? null
+          : { chapter: chapter.id, node: result.node.id, scene: result.scene },
       );
     },
     [announce, chapter, complete, logChoice, node, persist, play, scene, skip, state],
   );
+
+  /**
+   * Tapping the prose panel.
+   *
+   * On a narration or dialogue node this reveals the rest of the line, then advances. On a choice
+   * node it only ever reveals: the options are the sole way forward, so an accidental tap must
+   * not pick one. Without the reveal case here, a choice prompt could not be hurried at all and
+   * the player had to sit through it at whatever speed they had set.
+   */
+  const onPanelPress = useCallback(() => {
+    if (!complete) {
+      skip();
+      return;
+    }
+    if (node?.type === 'choice') return;
+    step();
+  }, [complete, node, skip, step]);
 
   // The diary toast clears itself; it is an acknowledgement, not a notification.
   useEffect(() => {
@@ -301,7 +332,7 @@ export function StoryScreen({ navigation, route }: Props) {
           ) : null}
 
           <Pressed
-            onPress={node.type === 'choice' ? undefined : () => step()}
+            onPress={onPanelPress}
             haptic="none"
             accessibilityLabel={complete ? 'Continue' : 'Reveal the rest of the line'}
             testID="story-advance"

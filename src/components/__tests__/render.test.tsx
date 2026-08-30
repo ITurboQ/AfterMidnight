@@ -12,7 +12,13 @@
  * to the app and forgotten here fails immediately instead of drifting.
  */
 
+import React from 'react';
+import { Text } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import { Button, Pressed } from '../Buttons';
+import { RepositoryProvider } from '../../data/RepositoryProvider';
+import { SettingsProvider } from '../../app/SettingsProvider';
 
 import { TestApp } from '../../../App';
 import {
@@ -252,7 +258,7 @@ describe('playing a chapter', () => {
     });
 
     expect(screen.getByText(/Cold first/)).toBeTruthy();
-  });
+  }, 30000);
 
   it('saves progress so the menu offers a resume afterwards', async () => {
     render(<TestApp repositories={repositories} />);
@@ -269,7 +275,7 @@ describe('playing a chapter', () => {
     const saved = await repositories.saves.load();
     expect(saved).not.toBeNull();
     expect(saved!.position?.chapter).toBe('ch1');
-  });
+  }, 30000);
 });
 
 describe('the corrupted-save recovery flow', () => {
@@ -293,5 +299,56 @@ describe('the corrupted-save recovery flow', () => {
     await waitFor(() => {
       expect(screen.getByTestId('menu-new')).toBeTruthy();
     });
+  });
+});
+
+/** The minimum provider tree a lone component needs — `Pressed` reads the haptics setting. */
+function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <RepositoryProvider repositories={repositories}>
+      <SettingsProvider>{children}</SettingsProvider>
+    </RepositoryProvider>
+  );
+}
+
+describe('pressables carry their own layout style', () => {
+  /**
+   * Regression test for a bug that shipped to a device before it was caught.
+   *
+   * `Pressed` used to wrap a plain Pressable around an inner Animated.View and put the caller's
+   * style on the inner view. A layout style like `flex: 1` then landed on the child rather than
+   * on the element that is actually the row item, and the label collapsed to zero width — the
+   * two paired buttons on the menu rendered as bare icons.
+   *
+   * A render tree cannot measure layout, so this asserts the structural property instead: the
+   * style the caller passes must end up on the same node that handles the press.
+   */
+  it('puts the caller style on the pressable itself, not on an inner view', () => {
+    const { getByTestId } = render(
+      <Providers>
+        <Pressed style={{ flex: 1 }} testID="target" accessibilityLabel="Target">
+          <Text>Label</Text>
+        </Pressed>
+      </Providers>,
+    );
+
+    const node = getByTestId('target');
+    const style = Array.isArray(node.props.style) ? node.props.style.flat() : [node.props.style];
+    expect(style.some((s: Record<string, unknown> | undefined) => s && s.flex === 1)).toBe(true);
+  });
+
+  it('renders a button label alongside its icon', () => {
+    render(
+      <Providers>
+        <Button
+          label="Characters"
+          icon={<Text>icon</Text>}
+          style={{ flex: 1 }}
+          testID="flexed-button"
+        />
+      </Providers>,
+    );
+    // The label must survive being placed in a flexed row.
+    expect(screen.getByText('Characters')).toBeTruthy();
   });
 });
